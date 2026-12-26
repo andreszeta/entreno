@@ -165,6 +165,14 @@
     const ok = d.datos.sesiones.every((s) => nOk(s.id) && /^\d{4}-\d\d-\d\d$/.test(s.fecha) && Array.isArray(s.entradas) && s.entradas.every((e) => P.E[e.ex] && Array.isArray(e.sets) && e.sets.every((z) => nOk(z.r) && nOk(z.w))));
     return ok ? '' : 'El respaldo está dañado o incompleto.';
   }
-  const L = { ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, meta, aprox, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
+  const fechaDia = (lunes, k) => +sumaDias(lunes, k).slice(8);
+  // Lo hecho y lo planeado en la semana: [hecho, meta]. Pierna cuenta las series donde trabaja como músculo principal
+  function semanaMeta(sesiones, plan, descarga, sabFuerte) {
+    const dePierna = (ex) => ['gluteo', 'femoral', 'cuadriceps', 'pantorrilla'].some((k) => P.E[ex].m[k] === 1);
+    const dias = P.ORDEN.filter((k) => k !== 'sab' || sabFuerte), it = dias.flatMap(plan), en = sesiones.flatMap((s) => s.entradas);
+    const meta = (l) => l.reduce((t, i) => t + series(i.s, descarga), 0), hecho = (l) => l.reduce((t, e) => t + hechas(e).length, 0);
+    return { dias: [new Set(sesiones.map((s) => s.fecha)).size, dias.length], series: [hecho(en), meta(it)], pierna: [hecho(en.filter((e) => dePierna(e.ex))), meta(it.filter((i) => dePierna(i.ex)))] };
+  }
+  const L = { fechaDia, semanaMeta, ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, meta, aprox, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
   if (typeof module !== 'undefined') module.exports = L; else root.L = L;
 })(this);
