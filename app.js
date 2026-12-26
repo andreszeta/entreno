@@ -61,10 +61,10 @@ const mueveFig = (ex, c = '') => quieto.matches ? `<span class="par ${c}">${G.sv
 let ultF = 0;
 function anima(t) {
   requestAnimationFrame(anima);
-  if (t - ultF < 40) return; ultF = t;
-  // Va en 1,1 s, sostiene, vuelve en 1,5 s y sostiene
-  const q = t % 3300, x = q < 1100 ? q / 1100 : q < 1450 ? 1 : q < 2950 ? 1 - (q - 1450) / 1500 : 0, k = x * x * (3 - 2 * x);
-  document.querySelectorAll('svg[data-fig]').forEach((g) => { if (g.k !== k && g.getClientRects().length) { g.k = k; g.innerHTML = G.cuerpo(g.dataset.fig, k); } });
+  if (t - ultF < 15) return; ultF = t;
+  // Solo una a la vez: la de la ventana abierta, la grande de la tablet o la de la tarjeta
+  const g = [...(dlg.open ? dlg : document).querySelectorAll('svg[data-fig]')].find((x) => x.getClientRects().length); if (!g) return;
+  const [k, k2] = G.fase(g.dataset.fig, t), q = k + 2 * k2; if (g.q !== q) { g.q = q; g.innerHTML = G.cuerpo(g.dataset.fig, k, k2); }
 }
 if (!quieto.matches) requestAnimationFrame(anima);
 

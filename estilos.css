@@ -63,12 +63,15 @@ label.chk{display:flex;gap:12px;align-items:center;color:var(--tx);font-size:16p
 .fin{background:var(--hecha)}.guia{display:none}
 .hecho{min-height:60px;font-size:20px}
 /* figuras */
-.fig{--cu:#c3ccd6;--cu2:#7d8996;--mu:#ff6b4a;--mu2:#f0a893;display:block;width:100%}
-.fig .cu{fill:var(--cu)}.fig .bo{fill:var(--sup,#171b21);stroke:var(--sup,#171b21);stroke-width:2.6}.fig .cu2{fill:var(--cu2)}.fig .mu{fill:var(--mu)}.fig .mu2{fill:var(--mu2)}
-.fig .eq{fill:#4b5765}.fig .ac{fill:#5d6b7b}.fig .di{fill:#38424e;stroke:#8a97a6;stroke-width:1.2}.fig .di2{fill:none;stroke:#667382;stroke-width:1}.fig .me{fill:#aab5c1}
-.fig .pi{stroke:#4b5765;stroke-width:1.6}.fig .ca{stroke:#8a97a6;stroke-width:1.4}
+.fig{display:block;width:100%}
+.fig .cu{fill:#cfd6de}.fig .cu2{fill:#77828f}.fig .bo{fill:none;stroke:var(--sup);stroke-width:2.2}.fig .so{fill:#5c6b80;opacity:.26}.fig .mg{fill:#8d99a8;opacity:.42}
+.fig .mu{fill:#ff5a36}.fig .tr{opacity:.55}.fig .mu2{fill:#ffab8c}.fig .fi{fill:none;stroke:#fff;stroke-width:.8;stroke-linecap:round;opacity:.5}
+.fig .ro{fill:#2b62b3}.fig .ro2{fill:#1d3f73}.fig .mr{fill:#4a86dc;opacity:.35}.fig .za{fill:#f3f5f8}.fig .za2{fill:#98a3b0}.fig .su{fill:#74b4ff}
+.fig .pe{fill:#4a4038}.fig .or{fill:#aab5c2}.fig .ra{fill:none;stroke:#66727f;stroke-width:1;stroke-linecap:round}
+.fig .eq{fill:#4d5a69}.fig .ac{fill:#39434f}.fig .acl{fill:#5b6877}.fig .me{fill:#b9c4d0}.fig .di{fill:#262d37;stroke:#76838f;stroke-width:1}.fig .di3{fill:none;stroke:#3d7fdb;stroke-width:1.6}.fig .di2{fill:#333c48;stroke:#56626f;stroke-width:.8}.fig .br{fill:none;stroke:#fff;stroke-width:1;opacity:.35;stroke-linecap:round}
+.fig .pl{fill:#7d8a98}.fig .pl0{fill:#4d5a69}.fig .to{fill:#74b4ff}.fig .sm{fill:#000;opacity:.4}.fig .pi{stroke:#434e5b;stroke-width:1.4}.fig .ca{fill:none;stroke:#a9b5c2;stroke-width:1.2}
 .mini{flex:none;width:74px}.grande{max-width:400px;margin:auto}.par{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.musc{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}.musc span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#f0a893;margin-right:7px}.musc .m1::before{background:#ff6b4a}
+.musc{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}.musc span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#ffab8c;margin-right:7px}.musc .m1::before{background:#ff5a36}
 .opc{display:flex;align-items:center;gap:14px;text-align:left;padding:8px 14px}
 /* anillos */
 .anillos{display:flex;gap:22px;align-items:center}.anillos svg{width:42%;max-width:190px;flex:none}.anillos circle{fill:none;stroke-width:15}.anillos>div{flex:1;min-width:0}
