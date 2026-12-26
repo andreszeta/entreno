@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const vacio = () => ({ inicio: null, sesiones: [], papel: [], cuerpo: [], rutina: {}, activa: null, respaldo: null, sonido: true });
 let S = vacio(), roto = false;
 try { const t = localStorage.getItem(K); if (t) S = Object.assign(vacio(), JSON.parse(t)); } catch (e) { roto = true; }
-const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', ex: null, resumen: null };
+const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', rs: null, ex: null, resumen: null };
 const hoy = () => L.ymd(new Date()), fmt = L.fmt;
 const lee = (t) => { const n = parseFloat(String(t).replace(',', '.')); return isFinite(n) ? n : null; };
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -73,12 +73,13 @@ function vHoy() {
     const prox = L.sumaDias(lun, 7);
     cab = `<h1>Tu plan de 18 semanas</h1><p class="mut" style="margin:8px 0 16px">Tres bloques de 6 semanas. La última de cada bloque es suave.</p>
     <div class="fila envuelve"><button class="pri" data-a="inicia" data-f="${prox}">Empezar el lunes ${fecha(prox)}</button><button data-a="inicia" data-f="${lun}">Contar desde esta semana</button></div>
-    ${S.papel.length ? '' : '<p class="peq mut" style="margin-top:14px">¿Tienes el archivo con tus hojas de papel? Cárgalo en Datos para que la app sepa tus pesos.</p>'}`;
+    `;
   } else {
     cab = `<h1>${s.fin ? 'Completaste las 18 semanas' : s.antes ? `Empiezas el lunes ${fecha(S.inicio)}` : `Semana ${s.sem} de 6`}</h1>
     <p class="mut" style="margin-top:6px">${s.antes ? 'Si quieres adelantar un día, puedes entrenar desde ya.' : s.descarga ? 'Semana suave: la mitad de las series y menos peso. Aquí es donde el músculo se recupera.' : `Bloque ${P.BLOQUES[s.bloque].n}. ${P.BLOQUES[s.bloque].d}.`}</p>`;
   }
   const av = [];
+  if (!S.papel.length && S.sesiones.length < 5) av.push('<div class="nota ac fila entre envuelve"><p><b>Falta tu historial.</b> Carga el archivo “Historial de papel” para que la app calcule tus pesos.</p><button class="lim" data-a="cargar">Cargarlo</button></div>');
   if (s.fin) av.push(`<div class="nota ac"><p>Mira en Progreso qué ejercicios te funcionaron mejor.</p><button class="lim" data-a="ciclo">Empezar otro ciclo</button></div>`);
   const caen = [...new Set(Object.values(P.dias(t.bloque)).flat().map((i) => i.ex))].filter((x) => L.cae(S, x));
   if (caen.length) av.push(`<div class="nota"><p><b>Descansa más.</b> Bajaste dos sesiones seguidas en ${caen.map((x) => E[x].n.toLowerCase()).join(' y ')}. Duerme bien y quita una serie esta vez.</p></div>`);
@@ -92,11 +93,12 @@ function vHoy() {
   const prev = d === 'sab' && !S.sabFuerte
     ? `<h2>Sábado a elección</h2><p class="mut">Descansar también cuenta. Si te sientes bien, elige uno:</p><ul class="lista">${P.SAB.map((o) => `<li class="fila entre"><div><h3>${o.n}</h3><p class="mut peq">${o.d}</p></div><button data-a="${o.min ? 'actividad' : 'empezar'}" data-d="sab" data-id="${o.id}">${o.min ? 'Anotar' : 'Empezar'}</button></li>`).join('')}</ul>`
     : `<div class="fila entre"><h2>${P.DIAS[d].n}: ${nombre(d)}</h2><span class="mut peq">${L.minutos(li.map((i) => ({ ...i, s: L.series(i.s, t.descarga) })))} min</span></div>
-      <ul class="lista prev">${li.map((i) => `<li><span>${E[i.ex].n}</span><span class="mut">${rango({ ...i, s: L.series(i.s, t.descarga) })}</span></li>`).join('')}</ul>
+      <ul class="lista prev">${li.map((i) => `<li>${fila(i, L.sugerir(S, i, t.descarga), L.series(i.s, t.descarga))}</li>`).join('')}</ul>
       <button class="pri ancho hecho" data-a="empezar" data-d="${d}">Empezar</button>`;
   return `<div class="dos"><section class="pila"><header>${cab}${S.inicio ? tira(s) : ''}</header>${av.join('')}<div>${lista}</div>${dh === 'dom' ? '<p class="mut">Hoy es domingo: descanso.</p>' : ''}</section><section class="caja pila">${prev}</section></div>`;
 }
 
+const fila = (i, g, s) => `<span class="crece"><b style="font-weight:600;display:block">${E[i.ex].n}</b><span class="mut peq">${s} ${s === 1 ? 'serie' : 'series'}, rango ${i.lo}-${i.hi}${g.estimado ? ', peso estimado' : ''}</span></span><span class="cifra" style="font-size:20px;font-weight:700">${E[i.ex].tipo === 'peso' && !g.w ? 'Elige el peso' : txtSet(i.ex, g)}</span>`;
 const setAct = (en) => { const k = V.set; if (k !== null && en.sets[k]) return k; const i = en.sets.findIndex((s) => !s.done); return i; };
 function vEntreno() {
   const a = S.activa, n = a.entradas.length, c = Math.min(a.cur, n), en = a.entradas[c];
@@ -115,6 +117,7 @@ function vEntreno() {
       ${e.tipo === 'peso' || e.tipo === 'lastre' ? paso('w', s.w, e.tipo === 'lastre' ? 'kg extra' : 'kg' + (e.nota ? ' ' + e.nota : '')) : ''}${paso('r', s.r, e.tipo === 'seg' ? 'segundos' : 'repeticiones')}</div>
       <button class="pri ancho hecho" data-a="hecha" data-i="${i}">${s.done ? 'Guardar cambio' : 'Serie hecha'}</button>${s.done ? `<button class="lim" data-a="deshace" data-i="${i}">Marcar como no hecha</button>` : ''}</div>`).join('');
     cuerpo = `<header><h1>${e.n}</h1><p class="mut" style="margin-top:6px">${rango(en)} · descanso ${en.d} s</p></header>
+    ${c < 2 && e.tipo === 'peso' && e.tope === 100 && !a.edita && !hechosEj(en) && L.aprox(en.sets[0].w).length ? `<div class="nota"><p><b>Antes, para calentar:</b> ${L.aprox(en.sets[0].w).map((x) => txtSet(en.ex, x)).join(', ')}. No se anotan.</p></div>` : ''}
     ${e.aviso ? `<div class="nota mal">${e.aviso}</div>` : ''}
     <p>${ult ? `<b>Última vez:</b> ${ult.sets.map((x) => txtSet(en.ex, x)).join(', ')}` : ''}${en.msg ? `${ult ? '<br>' : ''}<span class="${en.sube ? 'ok' : 'mut'}">${en.msg}</span>` : ''}</p>
     ${L.cae(S, en.ex) ? '<div class="nota">Bajaste dos sesiones seguidas aquí. Haz una serie menos y descansa más.</div>' : ''}
@@ -140,12 +143,14 @@ function vResumen() {
 }
 
 function vRutina() {
-  const b = V.rb || semTrab().bloque, d = V.rd, li = items(b, d), m = {};
+  const t = semTrab(), b = V.rb || t.bloque, d = V.rd, li = items(b, d), m = {};
+  const w = V.rs || (b === t.bloque ? t.sem : 1), desc = w === 6, falta = Math.max(0, b === t.bloque ? w - t.sem : w - 1), pasada = b < t.bloque || (b === t.bloque && w < t.sem);
   P.ORDEN.forEach((k) => { if (k !== 'sab' || S.sabFuerte) { const x = L.porMusculo(items(b, k)); for (const q in x) m[q] = (m[q] || 0) + x[q]; } });
-  return `<header style="margin-bottom:16px"><h1>Rutina</h1><p class="mut">Toca un ejercicio para cambiar series, repeticiones, descanso u orden.</p></header>
+  return `<header style="margin-bottom:16px"><h1>Rutina</h1><p class="mut">Tu meta para cada serie, semana por semana. Toca un ejercicio para cambiarlo.</p></header>
   <div class="dos"><section class="pila"><div class="tabs">${[1, 2, 3].map((x) => `<button data-a="rb" data-v="${x}" aria-pressed="${x === b}">${x}. ${P.BLOQUES[x].n}</button>`).join('')}</div>
   <div class="tabs">${P.ORDEN.map((k) => `<button data-a="rd" data-v="${k}" aria-pressed="${k === d}">${P.DIAS[k].n.slice(0, 3)}</button>`).join('')}</div>
-  <div class="caja"><h2>${nombre(d)}</h2><ul class="lista">${li.map((i, k) => `<li style="padding:0"><button class="dia" style="padding-inline:0" data-a="item" data-i="${k}"><span class="crece"><b>${E[i.ex].n}</b><span class="mut peq">Descanso ${i.d} s</span></span><span class="cifra">${rango(i)}</span></button></li>`).join('')}</ul>
+  <div class="tabs sems">${[1, 2, 3, 4, 5, 6].map((x) => `<button data-a="rs" data-v="${x}" aria-pressed="${x === w}" aria-label="Semana ${x}">S${x}</button>`).join('')}</div>
+  <div class="caja"><h2>${nombre(d)}, semana ${w}</h2><p class="mut peq">${pasada ? 'Esta semana ya pasó. Lo que hiciste está en Progreso.' : desc ? 'Semana suave: mitad de series y menos peso.' : b !== t.bloque ? 'Aproximado, con tu fuerza de hoy. Se ajusta cuando llegues.' : falta ? 'Meta si completas las semanas anteriores.' : 'El mismo peso en todas las series.'}</p><ul class="lista">${li.map((i, k) => `<li style="padding:0"><button class="dia" style="padding-inline:0" data-a="item" data-i="${k}">${pasada ? `<span class="crece"><b>${E[i.ex].n}</b></span><span class="cifra">${rango(i)}</span>` : fila(i, L.meta(S, i, falta, desc), L.series(i.s, desc))}</button></li>`).join('')}</ul>
   <div class="fila envuelve"><button data-a="agregar">Agregar ejercicio</button>${S.rutina[b + '-' + d] ? '<button class="lim" data-a="restaura">Volver a la original</button>' : ''}</div></div></section>
   <section class="caja"><h2>Series por semana</h2><p class="mut peq" style="margin-bottom:10px">Cuando un músculo solo ayuda, la serie cuenta como media.${S.sabFuerte ? '' : ' Sin contar el sábado.'}</p>${barras(m)}
   ${S.sabFuerte ? '<button class="lim" data-a="tercer" data-v="0">Volver al sábado ligero</button>' : ''}</section></div>`;
@@ -314,7 +319,7 @@ const A = {
   tercer: (d) => { S.sabFuerte = d.v === '1'; S.sabNo = d.v === '0'; guarda(); pinta(); aviso(S.sabFuerte ? 'El sábado ahora es de glúteo.' : 'El sábado queda ligero.'); },
   ciclo: () => confirma('¿Empezar otro ciclo?', 'Vuelves al bloque Base el próximo lunes. Tu historial se queda.', 'Empezar', () => { S.inicio = L.sumaDias(L.lunesDe(hoy()), 7); S.sabNo = false; guarda(); pinta(true); }),
   mueve: (d) => { S.inicio = L.sumaDias(S.inicio, +d.v); guarda(); pinta(); const s = sem(); aviso(s.antes ? `Empieza el ${fecha(S.inicio)}` : `Ahora vas en la semana ${s.abs}`); },
-  rb: (d) => { V.rb = +d.v; pinta(); }, rd: (d) => { V.rd = d.v; pinta(); },
+  rb: (d) => { V.rb = +d.v; V.rs = null; pinta(); }, rs: (d) => { V.rs = +d.v; pinta(); }, rd: (d) => { V.rd = d.v; pinta(); },
   item: (d) => {
     const b = V.rb || semTrab().bloque, i = +d.i, l = items(b, V.rd), x = l[i], f = (id, t, v) => `<label>${t}<input id="${id}" inputmode="numeric" value="${v}"></label>`;
     abre(`<div class="pila"><h2 style="margin:0">${E[x.ex].n}</h2><label>Ejercicio<select id="ix">${[E[x.ex], ...grupo(x.ex)].map((e) => `<option value="${e.id}">${e.n}</option>`).join('')}</select></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${f('is', 'Series', x.s)}${f('id', 'Descanso, en segundos', x.d)}${f('il', 'Mínimo', x.lo)}${f('ih', 'Máximo', x.hi)}</div><button class="pri" data-a="guardaItem" data-i="${i}">Guardar</button><div class="fila envuelve">${i ? `<button data-a="sube" data-i="${i}" data-v="-1">Mover antes</button>` : ''}${i < l.length - 1 ? `<button data-a="sube" data-i="${i}" data-v="1">Mover después</button>` : ''}${l.length > 1 ? `<button class="mal" data-a="quita" data-i="${i}">Quitar</button>` : ''}<button data-a="no">Cancelar</button></div></div>`);
@@ -353,7 +358,12 @@ $('#archivo').addEventListener('change', async (e) => {
   const g = () => { try { localStorage.setItem(K + '-antes', JSON.stringify(S)); } catch (x) {} S = Object.assign(vacio(), d.datos); roto = false; if (guarda()) { pinta(true); aviso('Respaldo cargado.'); } };
   S.sesiones.length ? confirma('¿Reemplazar lo que hay en este equipo?', `Aquí hay ${S.sesiones.length} entrenamientos; el respaldo tiene ${d.datos.sesiones.length}.`, 'Reemplazar', g) : g();
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Versión nueva: recarga sola, salvo en medio de un entrenamiento
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !S.activa && !dlg.open) location.reload(); });
+}
 pinta(); despierta();
 if (roto) aviso('Tus datos guardados no se pueden leer. No entrenes todavía: carga tu último respaldo en Datos.', false, 15000);
 })();

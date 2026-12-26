@@ -42,12 +42,21 @@
     // Si el ejercicio va dos días con rangos distintos, cada día sigue su propia línea
     const ult = h.slice(-3).reverse().find((x) => x.lo === item.lo && x.hi === item.hi) || h[h.length - 1];
     const base = { w: 0, r: item.lo, msg: '', sube: false, ult: ult || null };
+    if (!ult) {
+      const q = P.REF[item.ex], hr = q ? historial(S, q[0], sinId).filter((x) => !x.descarga).pop() : null;
+      if (hr && e.tipo === 'peso') {
+        // Estimado: 3 repeticiones de reserva y redondeo hacia abajo
+        const m = Math.max(...hr.sets.map((s) => e1(s.w, s.r))) * q[1] * (descarga ? .85 : 1);
+        const w = Math.min(e.tope, Math.max(e.paso, Math.floor(m / (1 + (item.lo + 3) / 30) / e.paso) * e.paso));
+        return { ...base, w, estimado: true, msg: `Peso estimado con tu ${P.E[q[0]].n.toLowerCase()}. Ajústalo en la primera serie.` };
+      }
+    }
     if (!ult) { base.msg = e.tipo === 'peso' ? 'Primera vez: elige un peso que puedas mover con 2 repeticiones de sobra.' : 'Primera vez: termina con 2 repeticiones de sobra.'; return base; }
     const top = Math.max(...ult.sets.map((s) => s.w || 0));
     const conTop = ult.sets.filter((s) => (s.w || 0) === top);
     const rmin = Math.min(...conTop.map((s) => s.r));
     const mismo = ult.lo === item.lo && ult.hi === item.hi;
-    let w = top, r = Math.min(item.hi, Math.max(item.lo, rmin)), msg = '', sube = false;
+    let w = top, r = Math.min(item.hi, Math.max(item.lo, rmin + (mismo ? (e.tipo === 'seg' ? 5 : 1) : 0))), msg = '', sube = false;
     if (e.tipo === 'reps' || e.tipo === 'seg') {
       w = 0;
       const completo = mismo && ult.sets.length >= ult.plan && rmin >= item.hi;
@@ -77,6 +86,21 @@
     }
     return { w, r, msg, sube, ult };
   }
+  // Meta de una semana futura: suma 1 repetición (o 5 segundos) hasta el máximo y ahí sube el peso
+  function meta(S, item, faltan, descarga) {
+    const e = P.E[item.ex], g = sugerir(S, item, false);
+    if (!faltan) return descarga ? sugerir(S, item, true) : g;
+    let { w, r } = g;
+    if (e.tipo === 'peso' && !w) return g;
+    for (let k = 0; k < faltan - (descarga ? 1 : 0); k++) {
+      if (r < item.hi) r += e.tipo === 'seg' ? Math.min(5, item.hi - r) : 1;
+      else if ((e.tipo === 'peso' || e.tipo === 'lastre') && w + e.sube <= e.tope) { w += e.sube; r = item.lo; }
+    }
+    if (descarga) { r = item.lo; w = e.tipo === 'peso' ? Math.max(e.paso, redondea(w * .85, e.paso)) : 0; }
+    return { w, r, estimado: g.estimado };
+  }
+  // Series de aproximación antes del peso de trabajo
+  const aprox = (w) => (w < 30 ? [] : [[.5, 8], [.7, 5], [.85, 2]].map(([p, r]) => ({ w: redondea(w * p, 2.5), r })));
   const series = (s, descarga) => (descarga ? Math.ceil(s / 2) : s);
   const fmt = (n) => (Math.round(n * 100) / 100).toString().replace('.', ',');
 
@@ -141,6 +165,6 @@
     const ok = d.datos.sesiones.every((s) => nOk(s.id) && /^\d{4}-\d\d-\d\d$/.test(s.fecha) && Array.isArray(s.entradas) && s.entradas.every((e) => P.E[e.ex] && Array.isArray(e.sets) && e.sets.every((z) => nOk(z.r) && nOk(z.w))));
     return ok ? '' : 'El respaldo está dañado o incompleto.';
   }
-  const L = { ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
+  const L = { ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, meta, aprox, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
   if (typeof module !== 'undefined') module.exports = L; else root.L = L;
 })(this);

@@ -78,6 +78,15 @@
   add('puente1', 'Puente a una pierna', 'Glúteo ligero', 'reps', { gluteo: 1 }, 'Reps por pierna. Pausa de 2 segundos arriba.');
   add('puente', 'Puente de glúteo sin peso', 'Glúteo ligero', 'reps', { gluteo: 1 }, 'Pausa de 2 segundos arriba.');
 
+  // Sin registros propios, el peso inicial sale de un ejercicio parecido: [referencia, proporción prudente]
+  const REF = {
+    puenteB: ['hip', 1], pm: ['rdl', 1.2], curlMaq: ['curlPolea', 1], subidas: ['zancAtras', .8], zancCam: ['zancAtras', .9],
+    bulgara: ['zancAtras', .75], frontal: ['sentadilla', .62], goblet: ['sentadilla', .3], talonSent: ['talonPie', .6],
+    bancaM: ['inclinado', 1], aperturas: ['inclinado', .5], cerrado: ['banca', .55], triCabeza: ['frances', .7],
+    martillo: ['curlAlt', 1], concentrado: ['curlAlt', .9], curlPoleaB: ['curlBarra', .7], latPolea: ['lateral', .45], posterior: ['lateral', .9],
+    crunch: ['jalon', .5], patada: ['cruce', .6], abduccion: ['cruce', .5],
+  };
+
   const it = (ex, s, lo, hi, d) => ({ ex, s, lo, hi, d });
   // Rango de los básicos según el bloque
   const R = [null, [8, 12, 120], [5, 8, 150], [10, 15, 90]];
@@ -132,8 +141,8 @@
     { n: 'Volumen', d: 'Básicos de 10 a 15 repeticiones' }];
 
   const CAL = {
-    pierna: ['3 a 4 min de cardio suave', 'Movilidad de cadera y tobillo', 'Puente de glúteo × 15', 'Sentadilla sin peso × 15', 'Primer ejercicio: barra sola × 15, medio peso × 8, casi todo el peso × 3'],
-    mar: ['Rotaciones de hombro', 'Aperturas dinámicas', 'Flexiones escapulares × 10', 'Barra sola × 15, medio peso × 8, casi todo el peso × 3'],
+    pierna: ['3 a 4 min de cardio suave', 'Movilidad de cadera y tobillo', 'Puente de glúteo × 15', 'Sentadilla sin peso × 15', 'Barra sola × 15 y las series de aproximación del primer ejercicio'],
+    mar: ['Rotaciones de hombro', 'Aperturas dinámicas', 'Flexiones escapulares × 10', 'Barra sola × 15 y las series de aproximación del primer ejercicio'],
     mie: ['Gato y camello × 10', 'Rotaciones de espalda alta', 'Separar banda × 15', 'Face pull ligero × 15', 'Remo ligero × 12'],
     vie: ['Rotaciones de hombro y codo', 'Separar banda × 15', 'Face pull ligero × 15', 'Primer ejercicio con la mitad del peso × 12'],
   };
@@ -162,6 +171,6 @@
   ];
   const MUSC = { gluteo: 'Glúteo', femoral: 'Femoral', cuadriceps: 'Cuádriceps', pantorrilla: 'Pantorrilla', pecho: 'Pecho', espalda: 'Espalda', hombro: 'Hombro', biceps: 'Bíceps', triceps: 'Tríceps', abdomen: 'Abdomen' };
 
-  const P = { E, dias, sabFuerte, DIAS, ORDEN, BLOQUES, CAL, FIN_SUAVE, FIN_FUERTE, SAB, MUSC };
+  const P = { E, REF, dias, sabFuerte, DIAS, ORDEN, BLOQUES, CAL, FIN_SUAVE, FIN_FUERTE, SAB, MUSC };
   if (typeof module !== 'undefined') module.exports = P; else root.P = P;
 })(this);
