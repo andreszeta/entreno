@@ -110,3 +110,7 @@ details ul,details ol{padding-left:42px;display:grid;gap:6px}
 }
 @media(max-width:380px){.paso{grid-template-columns:46px 1fr 46px}.paso small{white-space:nowrap}.sr{grid-template-columns:32px minmax(0,1fr) 66px 54px 50px;gap:6px}.sinp .sr{grid-template-columns:32px minmax(0,1fr) 80px 50px}.foto{width:92px}.mini{width:58px}#reloj button{padding-inline:12px}.anillos{gap:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.dias.siete{grid-template-columns:repeat(7,1fr)}.siete .dc{min-height:48px;align-content:center}
+.ing{list-style:none;padding:0;margin:8px 0 12px}.ing li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}.ing .cifra{white-space:nowrap}
+.cmp{border-top:1px solid var(--lin);padding:6px 0}.cmp .crece>.peq{display:block}.cmp .cifra{white-space:nowrap}.cmp.ya{opacity:.55}.cmp.ya .crece{text-decoration:line-through}

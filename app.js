@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const vacio = () => ({ inicio: null, sesiones: [], papel: [], cuerpo: [], rutina: {}, activa: null, respaldo: null, sonido: true });
 let S = vacio(), roto = false;
 try { const t = localStorage.getItem(K); if (t) S = Object.assign(vacio(), JSON.parse(t)); } catch (e) { roto = true; }
-const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', rs: null, ex: null, gr: 'kg', resumen: null };
+const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', rs: null, ex: null, gr: 'kg', cv: 'menu', cs: null, cd: null, resumen: null };
 const hoy = () => L.ymd(new Date()), fmt = L.fmt;
 const lee = (t) => { const n = parseFloat(String(t).replace(',', '.')); return isFinite(n) ? n : null; };
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -70,8 +70,8 @@ if (!quieto.matches) requestAnimationFrame(anima);
 
 /* ---------- vistas ---------- */
 function pinta(arriba) {
-  $('#nav').innerHTML = [['hoy', S.activa ? 'Entreno' : 'Hoy', 'M4 11l8-7 8 7v9H4z'], ['rutina', 'Rutina', 'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3'], ['progreso', 'Progreso', 'M4 20V11M10 20V5M16 20v-6M21 20H3'], ['datos', 'Datos', 'M12 3v11M8 10l4 4 4-4M4 17v4h16v-4']].map(([v, n, i]) => `<button data-a="ir" data-v="${v}" ${V.vista === v ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${i}"/></svg>${n}</button>`).join('');
-  $('#app').innerHTML = V.vista === 'hoy' ? (V.resumen ? vResumen() : S.activa ? vEntreno() : vHoy()) : V.vista === 'rutina' ? vRutina() : V.vista === 'progreso' ? vProgreso() : vDatos();
+  $('#nav').innerHTML = [['hoy', S.activa ? 'Entreno' : 'Hoy', 'M4 11l8-7 8 7v9H4z'], ['rutina', 'Rutina', 'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3'], ['comida', 'Comida', 'M7 3v7a3 3 0 0 0 3 0V3M8.5 11v10M17 21V3c-3 2-3.5 6-3 10h3'], ['progreso', 'Progreso', 'M4 20V11M10 20V5M16 20v-6M21 20H3'], ['datos', 'Datos', 'M12 3v11M8 10l4 4 4-4M4 17v4h16v-4']].map(([v, n, i]) => `<button data-a="ir" data-v="${v}" ${V.vista === v ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${i}"/></svg>${n}</button>`).join('');
+  $('#app').innerHTML = V.vista === 'hoy' ? (V.resumen ? vResumen() : S.activa ? vEntreno() : vHoy()) : V.vista === 'rutina' ? vRutina() : V.vista === 'comida' ? vComida() : V.vista === 'progreso' ? vProgreso() : vDatos();
   if (arriba) scrollTo(0, 0);
   pintaReloj(); graficos();
 }
@@ -186,6 +186,23 @@ function vRutina() {
 }
 const barras = (m) => { const mx = Math.max(1, ...Object.values(m)); return Object.keys(P.MUSC).map((k) => `<div class="barra"><span>${P.MUSC[k]}</span><span><i style="width:${(m[k] || 0) / mx * 100}%"></i></span><span class="cifra">${fmt(m[k] || 0)}</span></div>`).join(''); };
 
+function vComida() {
+  // El domingo ya muestra la semana que empieza, para hacer las compras
+  const s = V.cs || C.semanaDe(L.num(hoy()) + (diaHoy() === 'dom')), d = V.cd || diaHoy(), n = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
+  const tabs = (a, l, v) => `<div class="tabs">${l.map(([k, t]) => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === v}">${t}</button>`).join('')}</div>`;
+  const cab = `<header class="pila"><h1>Comida</h1>${tabs('cv', [['menu', 'Menú'], ['compras', 'Compras'], ['guia', 'Guía']], V.cv)}${V.cv === 'guia' ? '' : tabs('cs', [[1, 'Semana 1'], [2, 'Semana 2']], s)}</header>`;
+  const tabla2 = (l) => `<ul class="lista">${l.map(([a, b]) => `<li><b>${a}</b><br><span class="mut">${b}</span></li>`).join('')}</ul>`;
+  if (V.cv === 'compras') {
+    const c = C.compras(s), todo = Object.values(c).flat(), m = S.compras || {}, h = todo.filter((x) => m[s + '-' + x.k]).length;
+    return `<div class="pila">${cab}<div class="fila entre envuelve"><p class="mut">Para una persona, una semana. Tienes ${h} de ${todo.length}.</p>${h ? '<button class="lim" data-a="limpiaCompras">Desmarcar todo</button>' : ''}</div>
+    <div class="cols">${Object.keys(c).map((k) => `<section class="caja"><h2>${k}</h2>${c[k].map((x) => { const ok = m[s + '-' + x.k]; return `<label class="chk cmp ${ok ? 'ya' : ''}"><input type="checkbox" data-ch="compra" data-k="${s}-${x.k}" ${ok ? 'checked' : ''}><span class="crece">${x.n}${x.dura ? '<span class="mut peq">Dura varias semanas</span>' : ''}</span><span class="cifra">${x.q}</span></label>`; }).join('')}</section>`).join('')}</div></div>`;
+  }
+  if (V.cv === 'guia') return `<div class="pila">${cab}<div class="cols"><section class="caja"><h2>Reglas simples</h2><ul class="lista">${C.REGLAS.map((x) => `<li>${x}</li>`).join('')}</ul></section><section class="caja"><h2>Medidas sin balanza</h2>${tabla2(C.MEDIDAS)}</section><section class="caja"><h2>Cambios que valen igual</h2>${tabla2(C.CAMBIOS)}</section></div><p class="mut peq">Es una guía general calculada con tablas de alimentos. No reemplaza a un nutricionista ni a tu médico.</p></div>`;
+  const pl = C.MENU[s][d], t = C.suma(pl).map(Math.round);
+  return `<div class="pila">${cab}<div class="dias siete">${C.ORDEN.map((k) => `<button class="dc" data-a="cd" data-v="${k}" aria-pressed="${k === d}">${n[k].slice(0, 3)}</button>`).join('')}</div>
+  <div class="caja cif3"><div><span>Calorías</span><b>${miles(t[0])}</b></div><div><span>Proteína</span><b>${t[1]} g</b></div><div><span>Carbos</span><b>${t[2]} g</b></div></div>${pl.some((p) => p.libre) ? '<p class="mut peq">Sin contar el almuerzo libre.</p>' : ''}
+  <div class="cols">${pl.map((p) => `<section class="caja"><p class="mut peq">${p.t}, ${p.h}</p><h2>${p.n}</h2>${p.libre ? '' : `<ul class="ing">${Object.keys(p.i).map((k) => `<li><span>${C.F[k].n}</span><span class="cifra">${C.cant(k, p.i[k])}</span></li>`).join('')}</ul>`}<p class="mut">${p.p}</p></section>`).join('')}</div><p class="mut peq">Pesos en crudo y sin cáscara ni hueso, salvo el mote y los chochos. En Guía están las medidas sin balanza.</p></div>`;
+}
 function vProgreso() {
   const con = Object.keys(E).filter((x) => L.historial(S, x).length);
   if (!V.ex || !con.includes(V.ex)) V.ex = ['hip', 'sentadilla', 'banca'].find((x) => con.includes(x)) || con[0] || null;
@@ -370,6 +387,8 @@ const A = {
   ciclo: () => confirma('¿Empezar otro ciclo?', 'Vuelves al bloque Base el próximo lunes. Tu historial se queda.', 'Empezar', () => { S.inicio = L.sumaDias(L.lunesDe(hoy()), 7); S.sabNo = false; guarda(); pinta(true); }),
   mueve: (d) => { S.inicio = L.sumaDias(S.inicio, +d.v); guarda(); pinta(); const s = sem(); aviso(s.antes ? `Empieza el ${fecha(S.inicio)}` : `Ahora vas en la semana ${s.abs}`); },
   gr: (d) => { V.gr = d.v; pinta(); },
+  cv: (d) => { V.cv = d.v; pinta(true); }, cs: (d) => { V.cs = +d.v; pinta(); }, cd: (d) => { V.cd = d.v; pinta(); },
+  limpiaCompras: () => confirma('¿Desmarcar todo?', 'La lista queda lista para la próxima compra.', 'Desmarcar', () => { S.compras = {}; guarda(); pinta(); }),
   rb: (d) => { V.rb = +d.v; V.rs = null; pinta(); }, rs: (d) => { V.rs = +d.v; pinta(); }, rd: (d) => { V.rd = d.v; pinta(); },
   item: (d) => {
     const b = V.rb || semTrab().bloque, i = +d.i, l = items(b, V.rd), x = l[i], f = (id, t, v) => `<label>${t}<input id="${id}" inputmode="numeric" value="${v}"></label>`;
@@ -397,6 +416,7 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.matches('.sr input') && S.activa) { escribe(t); guarda(); }
   if (t.dataset.ch === 'ex') { V.ex = t.value; pinta(); }
+  if (t.dataset.ch === 'compra') { const m = S.compras = S.compras || {}; if (t.checked) m[t.dataset.k] = 1; else delete m[t.dataset.k]; guarda(); pinta(); }
   if (t.dataset.ch === 'sonido') { S.sonido = t.checked; guarda(); }
 });
 document.addEventListener('focusin', (e) => {
