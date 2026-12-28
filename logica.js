@@ -86,6 +86,19 @@
     }
     return { w, r, msg, sube, ult };
   }
+  // Ejercicios de un entreno en los que toca subir de peso, con el peso anterior
+  function subidas(S, items, descarga) {
+    return items.map((i) => ({ ex: i.ex, g: sugerir(S, i, descarga) })).filter((x) => x.g.sube)
+      .map(({ ex, g }) => ({ ex, w: g.w, antes: Math.max(...g.ult.sets.map((s) => s.w || 0)) }));
+  }
+  // El peso más alto de cada sesión y sus mejores repeticiones. Vacío si nunca se usó peso
+  function kilos(S, ex) {
+    const t = P.E[ex].tipo;
+    if (t !== 'peso' && t !== 'lastre') return [];
+    const l = historial(S, ex).map((x) => { const w = Math.max(...x.sets.map((s) => s.w || 0)); return { ...x, w, r: Math.max(...x.sets.filter((s) => (s.w || 0) === w).map((s) => s.r)) }; })
+      .filter((x) => t === 'lastre' || x.w > 0);
+    return l.some((x) => x.w > 0) ? l : [];
+  }
   // Meta de una semana futura: suma 1 repetición (o 5 segundos) hasta el máximo y ahí sube el peso
   function meta(S, item, faltan, descarga) {
     const e = P.E[item.ex], g = sugerir(S, item, false);
@@ -173,6 +186,6 @@
     const meta = (l) => l.reduce((t, i) => t + series(i.s, descarga), 0), hecho = (l) => l.reduce((t, e) => t + hechas(e).length, 0);
     return { dias: [new Set(sesiones.map((s) => s.fecha)).size, dias.length], series: [hecho(en), meta(it)], pierna: [hecho(en.filter((e) => dePierna(e.ex))), meta(it.filter((i) => dePierna(i.ex)))] };
   }
-  const L = { fechaDia, semanaMeta, ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, meta, aprox, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
+  const L = { fechaDia, semanaMeta, ymd, num, lunesDe, sumaDias, semana, e1, marca, historial, sugerir, subidas, kilos, meta, aprox, series, fmt, cae, esRecord, avances, tercerDia, porMusculo, minutos, final, hechas, pesoCorp, valida };
   if (typeof module !== 'undefined') module.exports = L; else root.L = L;
 })(this);

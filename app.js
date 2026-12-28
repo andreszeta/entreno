@@ -4,7 +4,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const vacio = () => ({ inicio: null, sesiones: [], papel: [], cuerpo: [], rutina: {}, activa: null, respaldo: null, sonido: true });
 let S = vacio(), roto = false;
 try { const t = localStorage.getItem(K); if (t) S = Object.assign(vacio(), JSON.parse(t)); } catch (e) { roto = true; }
-const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', rs: null, ex: null, resumen: null };
+const V = { vista: 'hoy', dia: null, set: null, rb: null, rd: 'lun', rs: null, ex: null, gr: 'kg', resumen: null };
 const hoy = () => L.ymd(new Date()), fmt = L.fmt;
 const lee = (t) => { const n = parseFloat(String(t).replace(',', '.')); return isFinite(n) ? n : null; };
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -103,9 +103,12 @@ function vHoy() {
   if (ur && L.num(hoy()) - L.num(ur) >= 7 && S.sesiones.some((x) => x.fecha >= ur)) av.push(`<div class="nota fila entre envuelve"><p>Hace una semana o más que no haces respaldo.</p><button class="lim" data-a="respalda">Hacerlo ahora</button></div>`);
   const lista = P.ORDEN.map((k) => { const h = estaSem.some((x) => x.dia === k); return `<button class="dc ${k === dh ? 'hoy' : ''} ${h ? 'h' : ''}" data-a="dia" data-d="${k}" aria-pressed="${k === d}" aria-label="${P.DIAS[k].n}: ${nombre(k)}${h ? ', hecho' : ''}"><span>${P.DIAS[k].n.slice(0, 3)}</span><i>${h ? '✓' : L.fechaDia(lun, P.ORDEN.indexOf(k))}</i></button>`; }).join('');
   const li = items(t.bloque, d);
+  // Si ese día ya se hizo esta semana, el aviso sería para la próxima: no se muestra
+  const sb = estaSem.some((x) => x.dia === d) ? [] : L.subidas(S, li, t.descarga);
+  const avSube = sb.length ? `<div class="nota ac"><h3>${d === dh ? 'Hoy subes en' : 'En este entreno subes en'}</h3><ul class="sub">${sb.map((x) => { const m = E[x.ex].tipo === 'lastre' ? '+' : ''; return `<li class="fila entre"><span>${E[x.ex].n}</span><span class="cifra"><span class="mut">${x.antes ? m + fmt(x.antes) : 'sin peso'} →</span> <b>${m}${fmt(x.w)} kg</b></span></li>`; }).join('')}</ul></div>` : '';
   const prev = d === 'sab' && !S.sabFuerte
     ? `<h2>Sábado a elección</h2><p class="mut">Descansar también cuenta. Si te sientes bien, elige uno:</p><ul class="lista">${P.SAB.map((o) => `<li class="fila entre"><div><h3>${o.n}</h3><p class="mut peq">${o.d}</p></div><button data-a="${o.min ? 'actividad' : 'empezar'}" data-d="sab" data-id="${o.id}">${o.min ? 'Anotar' : 'Empezar'}</button></li>`).join('')}</ul>`
-    : `<div><p class="mut peq">${P.DIAS[d].n}, ${P.DIAS[d].sub.toLowerCase()}</p><h2 class="gr">${nombre(d)}</h2><p class="mut peq">${li.length} ejercicios, unos ${L.minutos(li.map((i) => ({ ...i, s: L.series(i.s, t.descarga) })))} min</p></div>
+    : `<div><p class="mut peq">${P.DIAS[d].n}, ${P.DIAS[d].sub.toLowerCase()}</p><h2 class="gr">${nombre(d)}</h2><p class="mut peq">${li.length} ejercicios, unos ${L.minutos(li.map((i) => ({ ...i, s: L.series(i.s, t.descarga) })))} min</p></div>${avSube}
       <button class="pri ancho hecho" data-a="empezar" data-d="${d}">Empezar</button>
       <ul class="lista prev">${li.map((i) => `<li><button class="dia" data-a="ver" data-ex="${i.ex}">${fila(i, L.sugerir(S, i, t.descarga), L.series(i.s, t.descarga))}</button></li>`).join('')}</ul>`;
   return `<div class="dos"><section class="pila"><header>${cab}</header>${anillos(L.semanaMeta(estaSem, (k) => items(t.bloque, k), t.descarga, S.sabFuerte))}${av.join('')}${S.inicio ? `<div class="caja">${tira(s)}</div>` : ''}${dh === 'dom' ? '<p class="mut">Hoy es domingo: descanso.</p>' : ''}</section><section class="pila"><div class="dias">${lista}</div><div class="caja pila">${prev}</div></section></div>`;
@@ -186,13 +189,15 @@ const barras = (m) => { const mx = Math.max(1, ...Object.values(m)); return Obje
 function vProgreso() {
   const con = Object.keys(E).filter((x) => L.historial(S, x).length);
   if (!V.ex || !con.includes(V.ex)) V.ex = ['hip', 'sentadilla', 'banca'].find((x) => con.includes(x)) || con[0] || null;
+  const kg = V.ex && L.kilos(S, V.ex).length, enKg = kg && V.gr === 'kg';
   const lun = L.lunesDe(hoy()), m = L.porMusculo(S.sesiones.filter((x) => x.fecha >= lun).flatMap((x) => x.entradas));
   const av = L.avances(S), h = V.ex ? L.historial(S, V.ex) : [], ult = S.sesiones.slice().sort((a, b) => b.id - a.id);
   const c0 = S.cuerpo[0], c1 = S.cuerpo[S.cuerpo.length - 1];
   const dif = (k, u) => { const l = S.cuerpo.filter((x) => x[k]); if (!l.length) return ''; const a = l[0][k], b = l[l.length - 1][k], q = b - a; return `<div><p class="mut peq">${k === 'peso' ? 'Peso' : 'Cintura'}</p><p class="cifra" style="font-size:30px;font-weight:700">${fmt(b)} ${u}</p><p class="mut peq">${l.length > 1 ? `${q > 0 ? '+' : ''}${fmt(q)} ${u} desde el ${fecha(l[0].fecha)}` : fecha(l[0].fecha)}</p></div>`; };
   return `<header style="margin-bottom:16px"><h1>Progreso</h1></header><div class="dos"><section class="pila">
   <div class="caja pila"><h2 style="margin:0">Por ejercicio</h2>${V.ex ? `<select data-ch="ex" aria-label="Ejercicio">${con.map((x) => `<option value="${x}" ${x === V.ex ? 'selected' : ''}>${E[x].n}</option>`).join('')}</select>
-  <p class="mut peq">${{ peso: 'Fuerza estimada: lo que podrías levantar una sola vez, calculado con tus series.', lastre: 'Fuerza estimada, contando tu peso corporal.', reps: 'Mejor serie, en repeticiones.', seg: 'Mejor serie, en segundos.' }[E[V.ex].tipo]}</p><div class="graf" data-g="ex"></div>
+  ${kg ? `<div class="tabs">${[['kg', 'Kilos'], ['fz', 'Fuerza']].map(([k, n]) => `<button data-a="gr" data-v="${k}" aria-pressed="${k === V.gr}">${n}</button>`).join('')}</div>` : ''}
+  <p class="mut peq">${enKg ? `El peso más alto que usaste en cada sesión, en kg${E[V.ex].nota ? ' ' + E[V.ex].nota : ''}. Toca un punto para ver las repeticiones.` : { peso: 'Fuerza estimada: lo que podrías levantar una sola vez, calculado con tus series.', lastre: 'Fuerza estimada, contando tu peso corporal.', reps: 'Mejor serie, en repeticiones.', seg: 'Mejor serie, en segundos.' }[E[V.ex].tipo]}</p><div class="graf" data-g="ex"></div>
   <details><summary>Ver todas las sesiones</summary><table><tr><th>Cuándo</th><th>Series</th></tr>${h.slice().reverse().map((x) => `<tr><td>${x.papel ? esc(x.tag) : fecha(x.fecha)}${x.descarga ? ' (suave)' : ''}</td><td>${x.sets.map((z) => txtSet(V.ex, z)).join(', ')}</td></tr>`).join('')}</table></details>` : '<p class="mut">Cuando termines tu primer entrenamiento, aquí verás tu avance.</p>'}</div>
   <div class="caja pila"><div class="fila entre"><h2 style="margin:0">Cuerpo</h2><button data-a="medir">Anotar medida</button></div>${c1 ? `<div class="fila" style="gap:32px;align-items:start">${dif('peso', 'kg')}${dif('cintura', 'cm')}</div>${S.cuerpo.filter((x) => x.cintura).length > 1 ? '<p class="mut peq">Cintura, en cm</p><div class="graf" data-g="cintura"></div>' : ''}${S.cuerpo.filter((x) => x.peso).length > 1 ? '<p class="mut peq">Peso, en kg</p><div class="graf" data-g="peso"></div>' : ''}
   <details><summary>Ver medidas</summary><table><tr><th>Fecha</th><th>Peso</th><th>Cintura</th><th></th></tr>${S.cuerpo.map((x, i) => `<tr><td>${fecha(x.fecha)}</td><td>${x.peso ? fmt(x.peso) : ''}</td><td>${x.cintura ? fmt(x.cintura) : ''}</td><td><button class="lim" data-a="borraMed" data-i="${i}">Borrar</button></td></tr>`).reverse().join('')}</table></details>` : '<p class="mut">Mide tu cintura a la altura del ombligo, en ayunas, una vez por semana. Dice más de la barriga que el peso.</p>'}</div></section>
@@ -215,7 +220,9 @@ let GR = {};
 function graficos() {
   document.querySelectorAll('.graf').forEach((g) => {
     const t = g.dataset.g, pc = L.pesoCorp(S);
-    const p = t === 'ex' ? L.historial(S, V.ex).map((x, i) => ({ x: i, y: L.marca(V.ex, x.sets, pc), l: x.papel ? x.tag : fecha(x.fecha), hueco: x.papel }))
+    const k = t === 'ex' && V.gr === 'kg' ? L.kilos(S, V.ex) : [];
+    const p = k.length ? k.map((x, i) => { const l = x.papel ? x.tag : fecha(x.fecha); return { x: i, y: x.w, l, hueco: x.papel, t: `${l}${x.descarga ? ' (suave)' : ''}: ${txtSet(V.ex, x)}` }; })
+      : t === 'ex' ? L.historial(S, V.ex).map((x, i) => ({ x: i, y: L.marca(V.ex, x.sets, pc), l: x.papel ? x.tag : fecha(x.fecha), hueco: x.papel }))
       : S.cuerpo.filter((c) => c[t]).map((c) => ({ x: L.num(c.fecha), y: c[t], l: fecha(c.fecha) }));
     linea(g, p);
   });
@@ -226,7 +233,7 @@ function linea(g, p) {
   let lo = Math.min(...p.map((q) => q.y)), hi = Math.max(...p.map((q) => q.y)); const m = Math.max((hi - lo) * .15, hi * .02, 1); lo -= m; hi += m;
   const x0 = p[0].x, dx = p[p.length - 1].x - x0 || 1;
   const X = (q) => p.length === 1 ? (a + W - b) / 2 : a + (q.x - x0) / dx * (W - a - b), Y = (y) => t + (hi - y) / (hi - lo) * (H - t - z);
-  const gr = [0, .5, 1].map((k) => lo + m + (hi - lo - 2 * m) * k).map((v) => `<line x1="${a}" x2="${W - b + 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--lin)"/><text x="${a - 8}" y="${Y(v) + 5}" text-anchor="end">${fmt(hi - lo < 12 ? Math.round(v * 10) / 10 : Math.round(v))}</text>`);
+  const gr = [0, .5, 1].map((k) => lo + m + (hi - lo - 2 * m) * k).map((v) => `<line x1="${a}" x2="${W - b + 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--lin)"/><text x="${a - 8}" y="${Y(v) + 5}" text-anchor="end">${fmt(hi - lo < 12 || (p[0].t && v < 100) ? Math.round(v * 10) / 10 : Math.round(v))}</text>`);
   const u = p[p.length - 1], ph = p.filter((q) => q.hueco).length;
   g.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="De ${fmt(Math.round(p[0].y))} a ${fmt(Math.round(u.y))}">${[...new Set(gr)].join('')}
   <path d="${p.map((q, i) => (i ? 'L' : 'M') + X(q) + ' ' + Y(q.y)).join('')}" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"/>
@@ -237,7 +244,7 @@ function linea(g, p) {
   const mueve = (ev) => {
     const r = g.getBoundingClientRect(), x = ev.clientX - r.left, q = p.reduce((m, c) => Math.abs(X(c) - x) < Math.abs(X(m) - x) ? c : m);
     const c = g.querySelector('.cz'), tip = g.querySelector('.tip'); c.setAttribute('x1', X(q)); c.setAttribute('x2', X(q)); c.setAttribute('visibility', 'visible');
-    tip.hidden = false; tip.textContent = `${q.l}: ${fmt(Math.round(q.y * 10) / 10)}`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(q) - tip.offsetWidth / 2)) + 'px';
+    tip.hidden = false; tip.textContent = q.t || `${q.l}: ${fmt(Math.round(q.y * 10) / 10)}`; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(q) - tip.offsetWidth / 2)) + 'px';
   };
   g.onpointermove = mueve; g.onpointerdown = mueve;
   g.onpointerleave = () => { g.querySelector('.tip').hidden = true; g.querySelector('.cz').setAttribute('visibility', 'hidden'); };
@@ -362,6 +369,7 @@ const A = {
   tercer: (d) => { S.sabFuerte = d.v === '1'; S.sabNo = d.v === '0'; guarda(); pinta(); aviso(S.sabFuerte ? 'El sábado ahora es de glúteo.' : 'El sábado queda ligero.'); },
   ciclo: () => confirma('¿Empezar otro ciclo?', 'Vuelves al bloque Base el próximo lunes. Tu historial se queda.', 'Empezar', () => { S.inicio = L.sumaDias(L.lunesDe(hoy()), 7); S.sabNo = false; guarda(); pinta(true); }),
   mueve: (d) => { S.inicio = L.sumaDias(S.inicio, +d.v); guarda(); pinta(); const s = sem(); aviso(s.antes ? `Empieza el ${fecha(S.inicio)}` : `Ahora vas en la semana ${s.abs}`); },
+  gr: (d) => { V.gr = d.v; pinta(); },
   rb: (d) => { V.rb = +d.v; V.rs = null; pinta(); }, rs: (d) => { V.rs = +d.v; pinta(); }, rd: (d) => { V.rd = d.v; pinta(); },
   item: (d) => {
     const b = V.rb || semTrab().bloque, i = +d.i, l = items(b, V.rd), x = l[i], f = (id, t, v) => `<label>${t}<input id="${id}" inputmode="numeric" value="${v}"></label>`;

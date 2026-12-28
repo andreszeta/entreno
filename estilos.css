@@ -28,7 +28,7 @@ label{display:grid;gap:6px;font-size:15px;color:var(--mut)}label input,label sel
 label.chk{display:flex;gap:12px;align-items:center;color:var(--tx);font-size:16px;min-height:48px}
 .caja{background:var(--sup);border-radius:14px;padding:18px}
 .nota{border-radius:10px;background:var(--sup2);padding:12px 14px}
-.nota.ac{background:#162c47}
+.nota.ac{background:#162c47}.sub{list-style:none;padding:0;margin:6px 0 0}.sub li{padding:4px 0}.sub .cifra{white-space:nowrap}
 .dos{display:grid;gap:20px;align-items:start}.dos>*{min-width:0}
 .lista{list-style:none;padding:0}.lista>li{border-top:1px solid var(--lin);padding:12px 0}.lista>li:first-child{border-top:0}
 /* avance de las 18 semanas */
