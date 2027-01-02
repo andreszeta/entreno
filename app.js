@@ -91,7 +91,7 @@ function vHoy() {
     cab = `<h1>${s.fin ? 'Completaste las 18 semanas' : s.antes ? `Empiezas el lunes ${fecha(S.inicio)}` : `Semana ${s.sem} de 6`}</h1>
     <p class="mut" style="margin-top:6px">${s.antes ? 'Si quieres adelantar un día, puedes entrenar desde ya.' : s.descarga ? 'Semana suave: la mitad de las series y menos peso. Aquí es donde el músculo se recupera.' : `Bloque ${P.BLOQUES[s.bloque].n}. ${P.BLOQUES[s.bloque].d}.`}</p>`;
   }
-  const av = [];
+  const av = ['<div class="nota ac pila"><p><b>Esta app se mudó.</b> La nueva comparte tus datos entre la tablet y el iPhone. Primero guarda un respaldo aquí; después abre la nueva, pon tu código y cárgalo en Datos.</p><div class="fila envuelve"><button class="pri" data-a="respalda">1. Guardar respaldo</button><a class="btn" href="https://app-entreno.misapps-q4v8.workers.dev/" target="_blank" rel="noopener">2. Abrir la app nueva</a></div></div>'];
   if (!S.papel.length && S.sesiones.length < 5) av.push('<div class="nota ac fila entre envuelve"><p><b>Falta tu historial.</b> Carga el archivo “Historial de papel” para que la app calcule tus pesos.</p><button class="lim" data-a="cargar">Cargarlo</button></div>');
   if (s.fin) av.push(`<div class="nota ac"><p>Mira en Progreso qué ejercicios te funcionaron mejor.</p><button class="lim" data-a="ciclo">Empezar otro ciclo</button></div>`);
   const caen = [...new Set(Object.values(P.dias(t.bloque)).flat().map((i) => i.ex))].filter((x) => L.cae(S, x));

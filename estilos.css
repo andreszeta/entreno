@@ -114,3 +114,4 @@ details ul,details ol{padding-left:42px;display:grid;gap:6px}
 .dias.siete{grid-template-columns:repeat(7,1fr)}.siete .dc{min-height:48px;align-content:center}
 .ing{list-style:none;padding:0;margin:8px 0 12px}.ing li{display:flex;justify-content:space-between;gap:16px;padding:5px 0}.ing .cifra{white-space:nowrap}
 .cmp{border-top:1px solid var(--lin);padding:6px 0}.cmp .crece>.peq{display:block}.cmp .cifra{white-space:nowrap}.cmp.ya{opacity:.55}.cmp.ya .crece{text-decoration:line-through}
+a.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 14px;color:var(--ac);font-weight:600}
